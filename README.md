@@ -1,4 +1,4 @@
-# Hash Identifier: Lab Report
+# Hash Identifier Lab
 
 A command-line tool that guesses which algorithm produced a hash from its **prefix**, **length** and **character set**. It does not crack anything.
 
