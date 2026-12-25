@@ -55,13 +55,16 @@ What this file exposes
 # nice object so we do not have to slice `sys.argv` by hand.
 import argparse
 
+# Standard library: turn Python data into JSON text for --json output.
+import json
+
 # Standard library: access to interpreter internals — we use it to
 # write to stderr and to exit the process with a specific status code.
 import sys
 
 # Standard library: a decorator that turns a class into a small,
 # immutable data record without writing `__init__` boilerplate.
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
 # Standard library: a type hint that pins a value to a small fixed
 # set of strings (here: "high" / "medium" / "low"). Mypy catches typos.
@@ -590,6 +593,11 @@ def _build_argument_parser() -> argparse.ArgumentParser:
         default = 5,
         help = "Show at most this many candidates (default: 5).",
     )
+    parser.add_argument(
+        "--json",
+        action = "store_true",
+        help = "Print the result as JSON so other tools can read it.",
+    )
     return parser
 
 
@@ -648,6 +656,16 @@ def main() -> int:
     console = Console()
 
     candidates = identify(args.hash)
+
+    # JSON goes through plain print(): rich would add color codes and
+    # line wrapping, either of which can break a JSON parser.
+    if args.json:
+        result = {
+            "input": args.hash.strip(),
+            "candidates": [asdict(c) for c in candidates[: args.top]],
+        }
+        print(json.dumps(result, indent = 2))
+        return 0 if candidates else 1
 
     if not candidates:
         # `[red]...[/red]` is rich's inline color markup

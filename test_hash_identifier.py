@@ -68,11 +68,13 @@ top-ranked candidate
 # decorator to expand one test function into many test cases
 # Third-party: the test runner itself. We also need it imported here
 # so we can use its `@pytest.mark.parametrize` decorator below.
+import json
+
 import pytest
 
 # Local: our own module. We pull in the public pieces under test —
 # the prefix-rule table, the result dataclass, and the entry function.
-from hash_identifier import PREFIX_RULES, HashCandidate, identify
+from hash_identifier import PREFIX_RULES, HashCandidate, identify, main
 
 # =============================================================================
 # Prefix matches (high confidence)
@@ -552,3 +554,32 @@ def test_every_prefix_rule_is_recognized_with_high_confidence(
     assert candidates, f"no candidates returned for prefix `{prefix}`"
     assert candidates[0].algorithm == algorithm
     assert candidates[0].confidence == "high"
+
+
+# =============================================================================
+# --json output (challenge 1.3)
+# =============================================================================
+
+
+def test_json_flag_prints_input_and_candidates(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    sample = "5f4dcc3b5aa765d61d8327deb882cf99"
+    monkeypatch.setattr("sys.argv", ["hashid", "--json", "--top", "2", sample])
+
+    assert main() == 0
+
+    data = json.loads(capsys.readouterr().out)
+    assert data["input"] == sample
+    assert [c["algorithm"] for c in data["candidates"]] == ["MD5", "NTLM"]
+
+
+def test_json_flag_with_no_match_prints_empty_list_and_exits_1(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr("sys.argv", ["hashid", "--json", "hello"])
+
+    assert main() == 1
+    assert json.loads(capsys.readouterr().out)["candidates"] == []
